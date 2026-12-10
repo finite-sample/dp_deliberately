@@ -59,9 +59,10 @@ normative target imposed by the package.
 
 Word counts split nonempty text on whitespace. They are a separate, language- and
 transcription-dependent measure, not an estimate of elapsed speech. Pairwise
-overlap sums intersections for different speakers; three simultaneous speakers
-create three pair contributions. It is not an interruption count. Coded
-interruptions represent incidence on coded turns, not inferred intent.
+overlap measures how long each pair of speakers spoke simultaneously. Three
+simultaneous speakers contribute three pairs for each second. Moderator and
+expert shares also count each speaker's elapsed time once. Coded interruptions
+measure a separate outcome, the incidence on coded turns.
 
 Silent fraction requires full session recording coverage and identified speakers.
 Unknown attendance does not add silent participants. Partial recordings can yield
@@ -211,7 +212,10 @@ detectable_change(n = 100, sd_change = 0.2, design_effect = 1.5)
 ```
 
 This precision calculation is a two-sided normal planning approximation under the
-supplied change SD and variance inflation. It does not report retrospective power
+supplied change SD and variance inflation. It finds the smallest change magnitude
+whose probability of rejection across both tails reaches the requested power.
+At zero change the rejection probability is the test size, so a target at or
+below that size needs zero change. It does not report retrospective power
 from the observed opinion change. Subgroup calculations use subgroup n and
 explicitly chosen assumptions.
 

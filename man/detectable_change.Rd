@@ -13,7 +13,8 @@ detectable_change(n, sd_change, design_effect = 1, power = 0.8, alpha = 0.05)
 
 \item{design_effect}{Variance inflation relative to independent observations.}
 
-\item{power}{Desired power; default 0.8.}
+\item{power}{Desired probability of rejection. Defaults to 0.8. A target
+at or below \code{alpha} requires zero change.}
 
 \item{alpha}{Two-sided test size; default 0.05.}
 }
