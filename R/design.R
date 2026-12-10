@@ -288,7 +288,8 @@ design_metrics <- function(x, contrasts, config) {
 #' @param n Number of paired observations.
 #' @param sd_change Assumed standard deviation of individual changes.
 #' @param design_effect Variance inflation relative to independent observations.
-#' @param power Desired power; default 0.8.
+#' @param power Desired probability of rejection. Defaults to 0.8. A target
+#'   at or below `alpha` requires zero change.
 #' @param alpha Two-sided test size; default 0.05.
 #' @return Normal-approximation standard error, interval half width and minimum
 #'   detectable change, in the same units as sd_change. This is a planning
@@ -316,6 +317,26 @@ detectable_change <- function(
     stop("Invalid precision assumptions.")
   }
   se <- sd_change * sqrt(design_effect / n)
+  critical <- stats::qnorm(
+    log(alpha) - log(2),
+    lower.tail = FALSE,
+    log.p = TRUE
+  )
+  shift <- 0
+  if (power > alpha) {
+    excess_power <- function(shift) {
+      stats::pnorm(-critical - shift) +
+        stats::pnorm(critical - shift, lower.tail = FALSE) -
+        power
+    }
+    shift <- stats::uniroot(
+      excess_power,
+      lower = 0,
+      upper = critical + max(0, stats::qnorm(power)) + 1,
+      f.lower = alpha - power,
+      tol = .Machine$double.eps^0.75
+    )$root
+  }
   data.frame(
     n = n,
     sd_change = sd_change,
@@ -323,7 +344,7 @@ detectable_change <- function(
     power = power,
     alpha = alpha,
     se = se,
-    half_width = stats::qnorm(1 - alpha / 2) * se,
-    detectable_change = (stats::qnorm(1 - alpha / 2) + stats::qnorm(power)) * se
+    half_width = critical * se,
+    detectable_change = shift * se
   )
 }

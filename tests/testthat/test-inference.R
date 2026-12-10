@@ -54,9 +54,38 @@ test_that("normal paired intervals have expected coverage in a known-truth simul
   )
   expect_gt(mean(coverage), .92)
   expect_lt(mean(coverage), .98)
-  expected <- (.5 / sqrt(100)) * (stats::qnorm(.975) + stats::qnorm(.8))
-  expect_equal(detectable_change(100, .5)$detectable_change, expected)
+  plan <- detectable_change(100, .5)
+  expect_equal(plan$se, .05)
+  expect_equal(plan$half_width, stats::qnorm(.975) * .05)
   expect_error(detectable_change(1, .5), "Invalid")
+})
+
+test_that("detectable change attains the requested two-sided normal power", {
+  for (power in c(.01, .05)) {
+    expect_equal(detectable_change(100, 1, power = power)$detectable_change, 0)
+  }
+  targets <- data.frame(
+    alpha = c(.05, .05, .2, .05, .01),
+    power = c(.050001, .1, .5, .8, .99)
+  )
+  for (i in seq_len(nrow(targets))) {
+    plan <- detectable_change(
+      100,
+      .5,
+      design_effect = 2,
+      power = targets$power[i],
+      alpha = targets$alpha[i]
+    )
+    expect_gt(plan$detectable_change, 0)
+    # The squared shifted standard normal has a noncentral chi-squared law.
+    achieved <- stats::pchisq(
+      stats::qchisq(1 - targets$alpha[i], df = 1),
+      df = 1,
+      ncp = (plan$detectable_change / (.5 * sqrt(2 / 100)))^2,
+      lower.tail = FALSE
+    )
+    expect_equal(achieved, targets$power[i])
+  }
 })
 
 test_that("out-of-fold AUC handles ties and unknown selection", {

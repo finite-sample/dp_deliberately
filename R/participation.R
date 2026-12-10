@@ -23,9 +23,17 @@ union_intervals <- function(start, end) {
   dplyr::bind_rows(c(out, list(data.frame(start = a, end = b))))
 }
 
-interval_length <- function(start, end) {
-  d <- union_intervals(start, end)
-  sum(d$end - d$start)
+pair_overlap_seconds <- function(speech) {
+  if (length(speech) < 2L) {
+    return(0)
+  }
+  intervals <- dplyr::bind_rows(speech)
+  times <- c(intervals$start, intervals$end)
+  ord <- order(times)
+  changes <- rep(c(1, -1), each = nrow(intervals))
+  active <- cumsum(changes[ord])
+  # Between consecutive endpoints, each pair of active speakers overlaps.
+  sum(diff(times[ord]) * choose(utils::head(active, -1L), 2))
 }
 
 intersection_length <- function(a, b) {
@@ -77,6 +85,19 @@ participation_metrics <- function(x, contrasts, config) {
       seconds = rep(NA_real_, length(attendees)),
       observed = rep(NA_real_, length(attendees))
     )
+    if (duration_ok) {
+      by_speaker <- split(seq_len(nrow(t)), t$person_id, drop = TRUE)
+      speech <- lapply(by_speaker, function(i) {
+        union_intervals(t$start[i], t$end[i])
+      })
+      seconds <- vapply(speech, function(d) sum(d$end - d$start), numeric(1))
+      unknown <- is.na(t$person_id)
+      all_seconds <- sum(seconds) + sum(t$end[unknown] - t$start[unknown])
+      persons$seconds <- unname(seconds[attendees])
+      persons$seconds[is.na(persons$seconds)] <- 0
+    } else {
+      all_seconds <- NA_real_
+    }
     for (j in seq_along(attendees)) {
       tt <- t[!is.na(t$person_id) & t$person_id == attendees[j], , drop = FALSE]
       persons$turns[j] <- nrow(tt)
@@ -86,9 +107,6 @@ participation_metrics <- function(x, contrasts, config) {
         function(z) sum(nzchar(z)),
         integer(1)
       ))
-      if (duration_ok) {
-        persons$seconds[j] <- interval_length(tt$start, tt$end)
-      }
       aa <- a[a$person_id == attendees[j], , drop = FALSE]
       if (all(is.finite(aa$enter) & is.finite(aa$exit))) {
         observed <- union_intervals(aa$enter, aa$exit)
@@ -195,34 +213,24 @@ participation_metrics <- function(x, contrasts, config) {
       }
     )
     if (duration_ok) {
-      overlap <- 0
-      for (j in seq_len(nrow(t))) {
-        later <- seq_len(nrow(t)) > j &
-          !is.na(t$person_id) &
-          !is.na(t$person_id[j]) &
-          t$person_id != t$person_id[j]
-        overlap <- overlap +
-          sum(pmax(
-            0,
-            pmin(t$end[j], t$end[later]) - pmax(t$start[j], t$start[later])
-          ))
-      }
       add(
         "overlap_pair_seconds",
-        overlap,
+        pair_overlap_seconds(speech),
         units = "pairwise speaker-overlap seconds",
         detail = "Not a count of interruptions; triple overlap contributes three pairs"
       )
     }
     for (role in c("moderator", "expert")) {
       role_ids <- p$person_id[p$event_id == s$event_id & p$role == role]
-      tt <- t[t$person_id %in% role_ids, , drop = FALSE]
-      seconds <- if (duration_ok) sum(tt$end - tt$start) else NA_real_
-      all_seconds <- if (duration_ok) sum(t$end - t$start) else NA_real_
+      role_seconds <- if (duration_ok) {
+        sum(seconds[names(seconds) %in% role_ids])
+      } else {
+        NA_real_
+      }
       add(
         paste0(role, "_talk_share"),
         if (identified && is.finite(all_seconds) && all_seconds > 0) {
-          seconds / all_seconds
+          role_seconds / all_seconds
         } else {
           NA_real_
         },

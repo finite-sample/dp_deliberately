@@ -1,3 +1,10 @@
+# deliberately (development version)
+
+* `audit_dp()` counts repeated or nested turn intervals once per speaker when
+  computing pairwise overlap and moderator or expert speaking shares.
+* `detectable_change()` uses both tails of the normal test and reports zero
+  when the target power is at or below the test size.
+
 # deliberately 0.1.0
 
 * Initial release candidate: explicit data requirements for sampling, participation,
