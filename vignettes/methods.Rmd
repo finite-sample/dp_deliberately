@@ -38,8 +38,18 @@ variance has an undefined standardized difference but an estimable raw differenc
 Attendance comparisons contrast known attendees and nonattendees. Logistic
 prediction uses only explicitly declared baseline variables and complete predictor
 cases. Stratified cross-validation uses up to five folds, bounded by the smaller
-attendance class. Fewer than two members in either class, separation-related
-nonconvergence, unseen factor levels or failed predictions make AUC unassessable.
+attendance class. Each attendee is compared with each nonattendee in the same
+held-out fold. AUC is the fraction of those pairs in which the attendee receives
+the higher predicted probability, with half credit for ties. This avoids
+comparing scores from models trained on different attendance rates
+([Parker et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC2211509/)).
+When the training means of all predictor columns coincide between classes,
+an intercept alone solves the logistic score equations. We count all predictions
+from that fit as ties so that rounding cannot create an artificial ordering.
+Fewer than two members in either class, separation-related
+nonconvergence, unseen factor levels or failed predictions in any fold make AUC
+unassessable. With very few people, the split can change the ranking substantially
+even when the model converges.
 Predictive performance is not a test of ignorability or a measure of selection
 bias. No default AUC warning threshold is supplied.
 
@@ -179,8 +189,10 @@ do not incorporate annotation-model uncertainty.
 ## Attrition and model-based cluster inference
 
 `post_attrition` is the proportion of observed baseline respondents lacking a
-usable post score, by event, group, item and declared subgroup. Its coverage is
-the baseline-observed fraction of the supplied item response roster. People
+usable post score, by event, group, item and declared subgroup. A person who
+answers other post items but skips this one counts as missing for this item.
+Its coverage is the baseline-observed fraction of the supplied item response roster.
+People
 absent from both waves cannot be recovered from that roster. Available-case
 change is a composition sensitivity calculation, not an attrition correction.
 
@@ -188,7 +200,9 @@ change is a composition sensitivity calculation, not an attrition correction.
 reason to treat clusters as independent. It fits paired change using
 `clubSandwich` CR2 covariance and Satterthwaite degrees of freedom. The intercept
 estimates mean change; a focal indicator estimates the focal minus reference
-change directly, excluding people outside the contrast. Coverage uses the
+change directly, excluding people outside the contrast. The difference describes
+the observed subgroup mix. It can reflect differences across assignment blocks
+even when the subgroups have identical changes within each block. Coverage uses the
 corresponding event or contrast response roster. Supplied weights enter weighted
 least squares when requested. Multiple cluster columns identify a single
 composite cluster, not multiway clustering. Effective degrees of freedom and the

@@ -49,29 +49,45 @@ attendance_auc <- function(d, predictors, seed) {
       fold[idx] <- sample(rep(seq_len(folds), length.out = length(idx)))
     }
   })
-  score <- rep(NA_real_, nrow(z))
+  auc <- pairs <- numeric(folds)
   names(z) <- c("attended", paste0("x", seq_along(predictors)))
   for (k in seq_len(folds)) {
-    score[fold == k] <- tryCatch(
+    held_out <- fold == k
+    score <- tryCatch(
       {
         fit <- suppressWarnings(stats::glm(
           attended ~ .,
           data = z[fold != k, , drop = FALSE],
-          family = stats::binomial()
+          family = stats::binomial(),
+          x = TRUE
         ))
         if (!isTRUE(fit$converged)) {
           stop("Nonconvergence")
         }
-        as.numeric(stats::predict(
+        predicted <- as.numeric(stats::predict(
           fit,
-          z[fold == k, , drop = FALSE],
+          z[held_out, , drop = FALSE],
           type = "response"
         ))
+        # Equal predictor means between classes make every logistic slope score
+        # zero at the intercept-only fit. Roundoff must not break those ties.
+        attended <- y[!held_out] == 1
+        if (all(is.finite(predicted)) && all(
+          colMeans(fit$x[attended, , drop = FALSE]) ==
+            colMeans(fit$x[!attended, , drop = FALSE])
+        )) {
+          predicted[] <- mean(attended)
+        }
+        predicted
       },
-      error = function(e) rep(NA_real_, sum(fold == k))
+      error = function(e) rep(NA_real_, sum(held_out))
     )
+    # Training prevalences can differ. Compare only predictions made by the same fit.
+    test_y <- y[held_out]
+    auc[k] <- auc_score(test_y, score)
+    pairs[k] <- sum(test_y == 1) * sum(test_y == 0)
   }
-  list(value = auc_score(y, score), n = nrow(z))
+  list(value = stats::weighted.mean(auc, pairs), n = nrow(z))
 }
 
 design_metrics <- function(x, contrasts, config) {
@@ -118,6 +134,9 @@ design_metrics <- function(x, contrasts, config) {
         weights <- rep(1, nrow(sample))
         if (config$weighted) {
           ss <- table_data(x, "sampling")
+          if (is.null(ss)) {
+            stop("Weighted benchmarks require the sampling table.")
+          }
           idx <- match(
             row_key(sample, c("event_id", "person_id")),
             row_key(ss, c("event_id", "person_id"))
@@ -178,9 +197,10 @@ design_metrics <- function(x, contrasts, config) {
         rows[[length(rows) + 1L]] <- metric(
           "attendance",
           "recruitment_stage_count",
-          sum(zz$stage == stage),
+          sum(zz$stage %in% stage),
           event,
-          detail = stage,
+          detail = as.character(stage),
+          method = if (is.na(stage)) "Missing recruitment stage" else "Last recorded stage",
           n = nrow(zz),
           denominator = nrow(zz),
           units = "people"
@@ -195,9 +215,11 @@ design_metrics <- function(x, contrasts, config) {
         n = auc$n,
         denominator = nrow(zz),
         coverage = auc$n / nrow(zz),
-        method = "stratified out-of-fold logistic prediction; complete baseline cases",
+        method = "within-fold logistic AUC weighted by held-out pairs, complete baseline cases",
         reason = if (!length(config$baseline_predictors)) {
           "Declare baseline_predictors to fit attendance prediction."
+        } else if (!is.finite(auc$value)) {
+          "Need two complete cases per attendance class and usable predictions for every fold."
         } else {
           ""
         }
