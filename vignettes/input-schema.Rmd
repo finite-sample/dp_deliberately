@@ -45,7 +45,8 @@ Session attendance remains the authority for transcript participation.
 `recruitment` has one row per person, with the last observed recruitment `stage`
 and logical `attended`. NA attendance is unknown, not absence. Recruitment stage
 counts describe the supplied last-stage classification, not a reconstructed
-recruitment funnel.
+recruitment funnel. Missing stages are counted separately with `detail = NA`.
+The stage counts sum to the number of people in the recruitment comparison.
 
 ## Time, attendance and recording completeness
 

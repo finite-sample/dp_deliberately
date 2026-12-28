@@ -3,6 +3,8 @@
 * Attendance AUC compares attendees and nonattendees scored by the same
   model. A constant predictor now gives 0.5 even with uneven fold sizes.
   The outcome `attended` cannot serve as a baseline predictor.
+* Missing recruitment stages are counted separately so that other stages
+  retain their counts.
 * Weighted benchmark comparisons report when the sampling table is missing.
 * `audit_dp()` counts repeated or nested turn intervals once per speaker when
   computing pairwise overlap and moderator or expert speaking shares.

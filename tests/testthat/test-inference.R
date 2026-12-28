@@ -119,3 +119,19 @@ test_that("weighted benchmarks require a sampling table", {
   x$tables$sampling <- NULL
   expect_error(audit_dp(x, config = audit_config(weighted = TRUE)), "sampling table")
 })
+
+test_that("missing recruitment stages have their own count", {
+  x <- example_deliberation()
+  x$tables$recruitment$stage <- c(rep("invited", 10), rep("advanced", 9), NA)
+  m <- audit_dp(x, config = quick_config())$metrics
+  stages <- m[m$metric == "recruitment_stage_count", ]
+  expect_equal(stages$estimate[match(c("invited", "advanced", NA), stages$detail)], c(10, 9, 1))
+  expect_equal(sum(stages$estimate), nrow(x$tables$recruitment))
+})
+
+test_that("tiny attendance folds keep ties and require every prediction", {
+  d <- data.frame(attended = rep(c(TRUE, FALSE), each = 2), x = 1)
+  expect_equal(attendance_auc(d, "x", 1)$value, 0.5)
+  d$x <- factor(seq_len(4))
+  expect_true(is.na(attendance_auc(d, "x", 1)$value))
+})

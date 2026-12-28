@@ -186,9 +186,10 @@ design_metrics <- function(x, contrasts, config) {
         rows[[length(rows) + 1L]] <- metric(
           "attendance",
           "recruitment_stage_count",
-          sum(zz$stage == stage),
+          sum(zz$stage %in% stage),
           event,
-          detail = stage,
+          detail = as.character(stage),
+          method = if (is.na(stage)) "Missing recruitment stage" else "Last recorded stage",
           n = nrow(zz),
           denominator = nrow(zz),
           units = "people"
@@ -206,6 +207,8 @@ design_metrics <- function(x, contrasts, config) {
         method = "within-fold logistic AUC weighted by held-out pairs, complete baseline cases",
         reason = if (!length(config$baseline_predictors)) {
           "Declare baseline_predictors to fit attendance prediction."
+        } else if (!is.finite(auc$value)) {
+          "Need two complete cases per attendance class and usable predictions for every fold."
         } else {
           ""
         }

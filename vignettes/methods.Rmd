@@ -44,7 +44,9 @@ the higher predicted probability, with half credit for ties. This avoids
 comparing scores from models trained on different attendance rates
 ([Parker et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC2211509/)).
 Fewer than two members in either class, separation-related
-nonconvergence, unseen factor levels or failed predictions make AUC unassessable.
+nonconvergence, unseen factor levels or failed predictions in any fold make AUC
+unassessable. With very few people, the split can change the ranking substantially
+even when the model converges.
 Predictive performance is not a test of ignorability or a measure of selection
 bias. No default AUC warning threshold is supplied.
 
