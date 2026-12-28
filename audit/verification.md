@@ -13,9 +13,13 @@ part of this change. Source data remain in the separate distortions repository.
   not a correctness certificate.
 - The 1,000-replication CR2 simulation passed prespecified Monte Carlo coverage
   bounds and a bias check under independent, normally distributed clusters.
-- `Rscript inst/examples/verify-distortions.R`: all source keys and NA masks
-  matched. H: 2,480 comparisons; P: 2,480; D: 2,437. Maximum finite absolute
-  difference was 7.22e-16. Source commit:
+- Run `Rscript inst/examples/verify-distortions.R ../dp_data ../dp_distortions`
+  with the two checkout paths. Using available responses at each wave, H and P
+  each match 2,480 reference rows and D matches 2,437. The package also lists
+  43 undefined D values where one or both education groups lacked baseline data.
+  The check requires the full roster of 2,480 group-item pairs for each measure.
+  A finite estimate outside the reference table fails verification.
+  The maximum finite absolute difference was 7.22e-16. Reference commit
   `ffd7aafb017c039726d95d61e90f13ca4521e317`.
 - Optional wild cluster bootstrap example passed with `fwildclusterboot` 0.14.3,
   9,999 null-imposed Rademacher draws and the R engine. Estimate 0.0125;
