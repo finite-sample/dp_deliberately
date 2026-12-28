@@ -58,16 +58,27 @@ attendance_auc <- function(d, predictors, seed) {
         fit <- suppressWarnings(stats::glm(
           attended ~ .,
           data = z[fold != k, , drop = FALSE],
-          family = stats::binomial()
+          family = stats::binomial(),
+          x = TRUE
         ))
         if (!isTRUE(fit$converged)) {
           stop("Nonconvergence")
         }
-        as.numeric(stats::predict(
+        predicted <- as.numeric(stats::predict(
           fit,
           z[held_out, , drop = FALSE],
           type = "response"
         ))
+        # Equal predictor means between classes make every logistic slope score
+        # zero at the intercept-only fit. Roundoff must not break those ties.
+        attended <- y[!held_out] == 1
+        if (all(is.finite(predicted)) && all(
+          colMeans(fit$x[attended, , drop = FALSE]) ==
+            colMeans(fit$x[!attended, , drop = FALSE])
+        )) {
+          predicted[] <- mean(attended)
+        }
+        predicted
       },
       error = function(e) rep(NA_real_, sum(held_out))
     )

@@ -105,12 +105,13 @@ test_that("attendance ranking compares scores from the same fitted model", {
   d <- data.frame(attended = rep(c(TRUE, FALSE), c(6, 5)), x = 1)
   expect_equal(attendance_auc(d, "x", 1)$value, 0.5)
   expect_equal(attendance_auc(d, "x", 2)$value, 0.5)
-  # With this split the five fits correctly rank 2/6, 2/4, 3/4, 2/4 and 0/4 pairs.
+  # Training means in fold three both equal 10. Its four pairs must tie.
+  # The five folds contribute 2/6, 2/4, 2/4, 2/4 and 0/4 concordant pairs.
   d <- data.frame(
     attended = rep(c(TRUE, FALSE), c(11, 10)),
     x = c(1, 15, 11, 8, 14, 19, 4, 21, 13, 10, 3, 18, 6, 17, 9, 16, 5, 12, 2, 7, 20)
   )
-  expect_equal(attendance_auc(d, "x", 1)$value, 9 / 22)
+  expect_equal(attendance_auc(d, "x", 1)$value, 8 / 22)
   expect_error(audit_config(baseline_predictors = "attended"), "attended")
 })
 
