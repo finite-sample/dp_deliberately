@@ -57,6 +57,9 @@ audit_config <- function(
   ) {
     cli::cli_abort("baseline_predictors must contain unique character names.")
   }
+  if ("attended" %in% baseline_predictors) {
+    cli::cli_abort("The outcome {.field attended} cannot be a baseline predictor.")
+  }
   if (!is.null(cluster)) {
     cluster <- do.call(cluster_inference, unclass(cluster))
   }

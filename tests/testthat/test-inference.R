@@ -98,3 +98,24 @@ test_that("out-of-fold AUC handles ties and unknown selection", {
   )
   expect_true(is.na(attendance_auc(d, character(), 1)$value))
 })
+
+test_that("attendance ranking compares scores from the same fitted model", {
+  # The folds contain (2,1), (1,1), (1,1), (1,1), (1,1) attenders and nonattenders.
+  # Pooled predictions yield 13/30 even though every within-fold comparison ties.
+  d <- data.frame(attended = rep(c(TRUE, FALSE), c(6, 5)), x = 1)
+  expect_equal(attendance_auc(d, "x", 1)$value, 0.5)
+  expect_equal(attendance_auc(d, "x", 2)$value, 0.5)
+  # With this split the five fits correctly rank 2/6, 2/4, 3/4, 2/4 and 0/4 pairs.
+  d <- data.frame(
+    attended = rep(c(TRUE, FALSE), c(11, 10)),
+    x = c(1, 15, 11, 8, 14, 19, 4, 21, 13, 10, 3, 18, 6, 17, 9, 16, 5, 12, 2, 7, 20)
+  )
+  expect_equal(attendance_auc(d, "x", 1)$value, 9 / 22)
+  expect_error(audit_config(baseline_predictors = "attended"), "attended")
+})
+
+test_that("weighted benchmarks require a sampling table", {
+  x <- example_deliberation()
+  x$tables$sampling <- NULL
+  expect_error(audit_dp(x, config = audit_config(weighted = TRUE)), "sampling table")
+})

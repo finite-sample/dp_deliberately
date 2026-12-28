@@ -60,7 +60,7 @@ No API key or model service is required.
 | Inputs | Diagnostics |
 |---|---|
 | Participant roster + benchmarks | Marginal demographic and baseline-attitude differences |
-| Recruitment outcomes + declared baseline predictors | Attendance selection differences and out-of-fold AUC |
+| Recruitment outcomes + declared baseline predictors | Attendance selection differences and within-fold AUC |
 | Intended/actual assignments + baseline attributes | Assignment balance and deviations |
 | Attendance + turns + recording coverage | Turns, word shares, airtime concentration, silence, subgroup voice |
 | Annotations with codebook and coder provenance | Reason giving, respect, floor attempts and coded interruptions |

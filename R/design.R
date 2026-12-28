@@ -49,10 +49,11 @@ attendance_auc <- function(d, predictors, seed) {
       fold[idx] <- sample(rep(seq_len(folds), length.out = length(idx)))
     }
   })
-  score <- rep(NA_real_, nrow(z))
+  auc <- pairs <- numeric(folds)
   names(z) <- c("attended", paste0("x", seq_along(predictors)))
   for (k in seq_len(folds)) {
-    score[fold == k] <- tryCatch(
+    held_out <- fold == k
+    score <- tryCatch(
       {
         fit <- suppressWarnings(stats::glm(
           attended ~ .,
@@ -64,14 +65,18 @@ attendance_auc <- function(d, predictors, seed) {
         }
         as.numeric(stats::predict(
           fit,
-          z[fold == k, , drop = FALSE],
+          z[held_out, , drop = FALSE],
           type = "response"
         ))
       },
-      error = function(e) rep(NA_real_, sum(fold == k))
+      error = function(e) rep(NA_real_, sum(held_out))
     )
+    # Training prevalences can differ. Compare only predictions made by the same fit.
+    test_y <- y[held_out]
+    auc[k] <- auc_score(test_y, score)
+    pairs[k] <- sum(test_y == 1) * sum(test_y == 0)
   }
-  list(value = auc_score(y, score), n = nrow(z))
+  list(value = stats::weighted.mean(auc, pairs), n = nrow(z))
 }
 
 design_metrics <- function(x, contrasts, config) {
@@ -118,6 +123,9 @@ design_metrics <- function(x, contrasts, config) {
         weights <- rep(1, nrow(sample))
         if (config$weighted) {
           ss <- table_data(x, "sampling")
+          if (is.null(ss)) {
+            stop("Weighted benchmarks require the sampling table.")
+          }
           idx <- match(
             row_key(sample, c("event_id", "person_id")),
             row_key(ss, c("event_id", "person_id"))
@@ -195,7 +203,7 @@ design_metrics <- function(x, contrasts, config) {
         n = auc$n,
         denominator = nrow(zz),
         coverage = auc$n / nrow(zz),
-        method = "stratified out-of-fold logistic prediction; complete baseline cases",
+        method = "within-fold logistic AUC weighted by held-out pairs, complete baseline cases",
         reason = if (!length(config$baseline_predictors)) {
           "Declare baseline_predictors to fit attendance prediction."
         } else {
