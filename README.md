@@ -207,10 +207,11 @@ MIT license.
 
 ## 🔗 Adjacent Repositories
 
-- [finite-sample/guess](https://github.com/finite-sample/guess) — Adjust naive estimates of learning for guessing
+- [finite-sample/guess](https://github.com/finite-sample/guess) — R package to estimate learning from pre/post knowledge tests, adjusting for lucky guesses and don't-know answers
+- [finite-sample/survey](https://github.com/finite-sample/survey) — Unofficial git copy of Thomas Lumley's survey package \(R-Forge SVN r-survey/pkg/survey, full history to r407\), used to propose fixes
 - [finite-sample/know_gains](https://github.com/finite-sample/know_gains) — Measuring Learning in Informative Processes \(Luskin, Helfer, Sood\)
 - [finite-sample/dp_steadier_not_closer](https://github.com/finite-sample/dp_steadier_not_closer) — Separating convergence, divergence, and crystallization in deliberative polls
-- [finite-sample/know_guess_forget](https://github.com/finite-sample/know_guess_forget) — Replication and modern reanalysis of Cor and Sood \(2016\)
+- [finite-sample/know_guess_forget](https://github.com/finite-sample/know_guess_forget) — Replication materials for "Guessing and Forgetting: A Latent Class Model for Measuring Learning" \(Political Analysis, 2016\)
 
 _Powered by [Adjacent](https://github.com/gojiplus/adjacent)_
 
